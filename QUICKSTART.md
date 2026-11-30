@@ -8,7 +8,7 @@ Báo cáo dung lượng SharePoint theo phòng ban, kèm Thùng rác, xuất Exc
 2. `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục vừa giải nén.
 3. Mở `https://developer.microsoft.com/en-us/graph/graph-explorer`, đăng nhập tài khoản Microsoft có quyền đọc site.
 
-> Không dùng được extension (bị chặn)? Dùng bản Tampermonkey: dán `userscript/gx-toolkit.user.js` vào một script mới.
+> Không dùng được extension (bị chặn)? Cài bản Tampermonkey 1 file: mở https://p.8biz.net/raw/gx-toolkit.user.js → **Install** (không cần `@require` gì thêm).
 
 ## Chạy báo cáo
 

@@ -49,13 +49,18 @@ Tool **chỉ đọc**. Không sửa, không xoá, không di chuyển dữ liệu
 
 Mọi thứ (JSZip, CSS, HTML, file Excel mẫu) đã đóng gói trong extension — không tải gì từ internet, không bị cache `@require`.
 
-### 2B. Userscript (Tampermonkey)
+### 2B. Userscript standalone (Tampermonkey — 1 file, không `@require`)
 
 1. Cài extension **Tampermonkey**.
-2. Tampermonkey → **Create a new script** → dán toàn bộ `userscript/gx-toolkit.user.js` → `Ctrl+S`.
+2. Mở https://p.8biz.net/raw/gx-toolkit.user.js → Tampermonkey hiện trang cài → **Install**.
+   Không hiện trang cài: copy toàn bộ nội dung file → Tampermonkey → **Create a new script** → dán đè → `Ctrl+S`.
 3. Mở Graph Explorer, đăng nhập, chạy 1 truy vấn bất kỳ (`GET /me`) để trang sinh token.
 
-Bản userscript nạp CSS/HTML/template qua `@require` từ `p.8biz.net`. **Tampermonkey cache các file `@require`**: khi có bản CSS mới, phải sửa URL `@require` (thêm `?v=N`) hoặc dán lại toàn bộ script rồi `Ctrl+S`, sau đó `Ctrl+Shift+R`. Đây là lý do extension được khuyến nghị.
+File `userscript/gx-toolkit-standalone.user.js` (~220 KB) đã nhúng sẵn JSZip + CSS + HTML + file Excel mẫu → **không phụ thuộc mạng ngoài, không bao giờ bị cache CSS cũ**. `@downloadURL`/`@updateURL` trỏ về p.8biz.net nên Tampermonkey tự báo cập nhật khi `@version` tăng.
+
+### 2C. Userscript modular (dành cho dev)
+
+`userscript/gx-toolkit.user.js` giữ 4 file tách rời, nạp qua `@require` từ `p.8biz.net/raw/gx-style`, `gx-template`, `gx-html`. Nhẹ và dễ sửa CSS riêng, nhưng **Tampermonkey cache `@require`**: sau khi sửa CSS phải thêm `?v=N` vào URL `@require` rồi `Ctrl+S`, hoặc dán lại toàn bộ script, rồi `Ctrl+Shift+R`.
 
 ---
 
@@ -307,7 +312,7 @@ Cần tài khoản developer (phí một lần 5 USD) và đăng nhập bằng t
 | 8.3.1 | Tách module: CSS / HTML / template Excel ra 3 file riêng |
 | 8.5.1 | Bản gốc nhận bàn giao: JSON batching, retry 429/401, luôn quét Thùng rác, xuất Excel vá template |
 | 8.5.2 | Thêm **đường nối cha–con** trong Tree view (thuần CSS, có fallback cho trình duyệt không hỗ trợ `:has()`); thêm `?v=` cache-bust cho `@require` |
-| 8.5.3 | Thêm **`EXCLUDE_DRIVES`** (lọc drive trước khi chia batch, hỗ trợ wildcard); giữ số liệu mốc cũ cho drive bị loại; đóng gói **Chrome extension MV3** |
+| 8.5.3 | Thêm **`EXCLUDE_DRIVES`** (lọc drive trước khi chia batch, hỗ trợ wildcard); giữ số liệu mốc cũ cho drive bị loại; đóng gói **Chrome extension MV3** + **userscript standalone 1 file** |
 
 ---
 
