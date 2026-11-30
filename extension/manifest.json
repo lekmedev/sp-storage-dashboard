@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "SP Storage Dashboard for Graph Explorer",
+  "short_name": "SP Storage Dashboard",
+  "version": "8.5.3",
+  "description": "Quét dung lượng SharePoint theo phòng ban (kèm Thùng rác), so sánh với mốc trước và xuất báo cáo Excel giữ nguyên chart.",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://developer.microsoft.com/en-us/graph/graph-explorer*",
+        "https://developer.microsoft.com/graph/graph-explorer*"
+      ],
+      "js": [
+        "src/jszip.min.js",
+        "src/gx-style.js",
+        "src/gx-template.js",
+        "src/gx-html.js",
+        "src/main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    }
+  ]
+}

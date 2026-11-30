@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+ext/test-ext.html
+ext/demo.html
+ext/marketing.html
+ext/icon.html

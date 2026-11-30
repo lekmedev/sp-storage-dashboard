@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fake Graph Explorer — logic test</title>
+<style>body{font-family:system-ui;margin:0;padding:20px}button{padding:6px 10px}</style>
+<script>
+/* ===== Stub Graph API TRƯỚC khi toolkit chạy ===== */
+window.__alerts = [];
+window.alert = (m) => window.__alerts.push(String(m));
+window.__downloads = [];
+const origClick = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function () {
+  if (this.download) { window.__downloads.push({ name: this.download, href: this.href }); return; }
+  return origClick.apply(this, arguments);
+};
+
+const j = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+const GB = 1024 ** 3;
+
+window.fetch = async function (url, opts = {}) {
+  const u = String(url);
+  window.__calls = window.__calls || [];
+  window.__calls.push({ url: u, method: (opts.method || 'GET'), auth: !!(opts.headers && (opts.headers.Authorization || opts.headers.authorization)) });
+  if (u.includes('/sites/') && !u.includes('/drives') && !u.includes('recycleBin')) return j({ id: 'site1' });
+  if (u.includes('/drives?$select')) return j({ value: [
+    { id: 'd1', name: 'DPT-HR', webUrl: 'https://contoso.sharepoint.com/d1' },
+    { id: 'd2', name: 'DPT-FB', webUrl: 'https://contoso.sharepoint.com/d2' },
+    { id: 'd3', name: 'DPT-PU', webUrl: 'https://contoso.sharepoint.com/d3' }
+  ] });
+  if (u.endsWith('/$batch')) {
+    const reqs = JSON.parse(opts.body).requests;
+    const sizes = { d1: 1 * GB, d2: 2 * GB, d3: 0.5 * GB };
+    return j({ responses: reqs.map(r => ({ id: r.id, status: 200, body: {
+      value: [{ name: 'data.bin', size: sizes[r.id] }, { name: '_$keep$_', size: 999 }]
+    } })) });
+  }
+  if (u.includes('recycleBin/items')) return j({ value: [{ size: 0.5 * GB }, { size: 0.5 * GB }] });
+  if (u.includes('/items/root/children') || u.includes('/items/') && u.includes('/children')) {
+    const depth = (window.__childDepth = (window.__childDepth || 0) + 1);
+    if (depth === 1) return j({ value: [
+      { id: 'f1', name: 'Folder A', size: 300, folder: { childCount: 2 }, lastModifiedDateTime: '2026-09-01T10:00:00Z', webUrl: '#' },
+      { id: 'f2', name: 'Folder B', size: 200, folder: { childCount: 0 }, lastModifiedDateTime: '2026-09-02T10:00:00Z', webUrl: '#' },
+      { id: 'x1', name: 'file.pdf', size: 100, lastModifiedDateTime: '2026-08-01T10:00:00Z', webUrl: '#' }
+    ] });
+    return j({ value: [
+      { id: 'g1', name: 'inner.txt', size: 50, lastModifiedDateTime: '2026-07-01T10:00:00Z', webUrl: '#' },
+      { id: 'g2', name: 'inner2.txt', size: 25, lastModifiedDateTime: '2026-06-01T10:00:00Z', webUrl: '#' }
+    ] });
+  }
+  return j({});
+};
+</script>
+<script src="src/jszip.min.js"></script>
+<script src="src/gx-style.js"></script>
+<script src="src/gx-template.js"></script>
+<script src="src/gx-html.js"></script>
+<script src="src/main.js"></script>
+</head><body>
+<h3>Fake Graph Explorer</h3>
+<button id="tok">Access token</button>
+<pre id="result">running…</pre>
+<script>
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const log = [];
+const ok = (name, cond, extra) => log.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : ''));
+
+(async () => {
+  try {
+    await sleep(1200);                       // MutationObserver mount
+    ok('panel mounted', !!document.querySelector('.gx-panel') && !!document.getElementById('gx-toolkit-mounted'));
+    ok('css v852 loaded', (window.GX_STYLES || '').includes('TREE CONNECTOR LINES'), (window.GX_STYLES || '').length);
+
+    // 1) token capture: gọi fetch có Authorization như Graph Explorer
+    await fetch('https://graph.microsoft.com/v1.0/me', { headers: { Authorization: 'Bearer TESTTOKEN' } });
+
+    // 2) mở panel => startAnalyzing
+    document.querySelector('.gx-btn-main').click();
+    await sleep(1500);
+    const rows = [...document.querySelectorAll('.sp-card-row')].map(r => r.innerText.replace(/\s+/g, ' ').trim());
+    ok('scan: 3 drives + trash', rows.length === 4, rows);
+    const total = document.querySelector('.sp-total-value');
+    ok('total 4.50 GB', total && total.textContent.trim() === '4.50 GB', total && total.textContent);
+
+    // 3) tree view + connector lines
+    document.querySelector('.sp-tree-open-btn').click();
+    await sleep(800);
+    ok('tree rows rendered', document.querySelectorAll('.sp-view-tree .sp-tree-node').length >= 3,
+       document.querySelectorAll('.sp-view-tree .sp-tree-node').length);
+    // mở Folder A để có node cấp 1
+    document.querySelector('.sp-view-tree .sp-tree-node .sp-tree-toggle').click();
+    await sleep(1200);
+    const n1 = document.querySelector('.sp-view-tree .sp-tree-node[style*="--sp-depth:1"]');
+    const line = n1 && getComputedStyle(n1, '::before');
+    const tick = n1 && getComputedStyle(n1.querySelector('.sp-tree-row'), '::before');
+    ok('connector line visible', !!line && line.display !== 'none' && parseFloat(line.height) > 0,
+       line && { d: line.display, h: line.height, l: line.left });
+    ok('connector tick reaches content', !!tick && Math.abs(parseFloat(tick.left) + parseFloat(tick.width)
+       - parseFloat(getComputedStyle(n1.querySelector('.sp-tree-row')).paddingLeft)) < 0.6,
+       tick && { l: tick.left, w: tick.width, pad: getComputedStyle(n1.querySelector('.sp-tree-row')).paddingLeft });
+
+    // 4) xuất Excel: mở dialog, dán A4:E24, bấm Xuất báo cáo
+    document.querySelector('.sp-export-btn').click();
+    await sleep(300);
+    const ta = document.querySelector('.gx-prompt-textarea');
+    ok('export dialog opens', !!ta);
+    ta.value = [
+      'A\tB\tC\tData At 17:29 07/09\tE',
+      '1\tDPT-HR\tx\t0.80\t',
+      '2\tDPT-FB\tx\t2.00\t',
+      '3\tDPT-PU\tx\t0.50\t',
+      '4\tRECYCLE\tx\t0.90\t'
+    ].join('\n');
+    document.querySelector('.gx-prompt-ok').click();
+    await sleep(2500);
+    ok('xlsx downloaded', window.__downloads.length === 1, window.__downloads.map(d => d.name));
+    const bad = window.__alerts.filter(a => /thất bại|Không đọc được|Không tìm thấy/i.test(a));
+    ok('no export error', bad.length === 0, window.__alerts);
+  } catch (e) {
+    log.push('ERROR ' + (e && e.stack || e));
+  }
+  document.getElementById('result').textContent = 'RESULTS\n' + log.join('\n');
+  document.title = 'DONE ' + log.filter(l => l.startsWith('FAIL')).length + ' fails';
+})();
+</script>
+</body></html>
