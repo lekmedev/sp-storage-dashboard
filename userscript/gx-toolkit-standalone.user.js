@@ -233,7 +233,7 @@ window.GX_STYLES = String.raw`
 .sp-tree-node::after {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px - 3px);
+    left: calc(var(--sp-depth) * 18px - 5px);
     width: 0;
     border-left: 1px solid #dbe3ec;
     pointer-events: none;
@@ -248,7 +248,7 @@ window.GX_STYLES = String.raw`
 .sp-tree-row::before {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px - 3px);
+    left: calc(var(--sp-depth) * 18px - 4px);
     top: 15px;
     width: 9px;
     height: 1px;
@@ -261,8 +261,8 @@ window.GX_STYLES = String.raw`
 .sp-tree-node:has(> .sp-tree-node-loading) > .sp-tree-row::after {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px + 15px);
-    top: 15px;
+    left: calc(var(--sp-depth) * 18px + 12.5px);
+    top: 18px;
     bottom: 0;
     width: 0;
     border-left: 1px solid #dbe3ec;
@@ -278,12 +278,12 @@ window.GX_STYLES = String.raw`
 /* 5. Dòng "Đang tải..." của folder đang mở: khúc cua nối vào thân dọc của cha */
 .sp-tree-node-loading {
     position: relative;
-    padding-left: calc(var(--sp-depth) * 18px + 24px);
+    padding-left: calc(var(--sp-depth) * 18px + 25px);
 }
 .sp-tree-node-loading::before {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px + 15px);
+    left: calc(var(--sp-depth) * 18px + 12.5px);
     top: 0;
     bottom: 50%;
     width: 9px;
@@ -398,11 +398,12 @@ window.GX_HTML = {
     //     _catalogs, Style Library...) để số drive cần quét vừa đúng 1 batch 20.
     // =====================================================================
     const EXCLUDE_DRIVES = [
-        // "Site Assets",
-        // "Style Library",
-        // "Form Templates",
-        // "_catalogs",
-        // "Preservation Hold Library"
+        "DPT-HOD",
+        "DPT-CC",
+        "DPT-CR",
+        "DPT-AC",
+        "DPT-Reception",
+        "DPT-EL",
     ];
 
     // Mốc cũ được nhập trực tiếp từ vùng A4:E24 của file Excel cũ khi bấm "Xuất báo cáo Excel".
