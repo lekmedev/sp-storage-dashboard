@@ -1,4 +1,4 @@
-# Chrome Web Store — nội dung listing (v8.5.3)
+# Chrome Web Store — nội dung listing (v8.5.4)
 
 ## Thông tin cơ bản
 
