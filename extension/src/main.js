@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Test 851 -- Final Graph Explorer Toolkit (Modular - Fluent Storage with Advanced Link & Clean UI)  json batching
 // @namespace    http://tampermonkey.net/
-// @version      8.5.3
+// @version      8.5.4
 // @description  Bộ công cụ mở rộng cho Microsoft Graph Explorer - JSON Batching, auto-retry 429/401, luôn quét kèm Thùng rác, so sánh mốc cũ (dán vùng A4:E24 từ file Excel cũ) và xuất báo cáo Excel giữ nguyên chart/style theo mẫu.
 // @match        https://developer.microsoft.com/en-us/graph/graph-explorer*
 // @match        https://developer.microsoft.com/graph/graph-explorer*
@@ -38,11 +38,12 @@
     //     _catalogs, Style Library...) để số drive cần quét vừa đúng 1 batch 20.
     // =====================================================================
     const EXCLUDE_DRIVES = [
-        // "Site Assets",
-        // "Style Library",
-        // "Form Templates",
-        // "_catalogs",
-        // "Preservation Hold Library"
+        "DPT-HOD",
+        "DPT-CC",
+        "DPT-CR",
+        "DPT-AC",
+        "DPT-Reception",
+        "DPT-EL",
     ];
 
     // Mốc cũ được nhập trực tiếp từ vùng A4:E24 của file Excel cũ khi bấm "Xuất báo cáo Excel".

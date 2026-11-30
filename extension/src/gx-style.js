@@ -1,7 +1,7 @@
 // gx-style.js — CSS tĩnh cho Graph Explorer Toolkit
-// Nguồn: v8.3.1 — (a) StyleManager.BASE_CSS + (b) StorageAnalyzerFeature.get styles()
+// Nguồn: v8.5.4 — gồm BASE_CSS + tree connector lines (v8.5.2) + tinh chỉnh offset (v8.5.4)
 // Dùng String.raw để giữ nguyên mọi backslash escape trong CSS.
-// Nạp qua @require; main script đọc window.GX_STYLES.
+// Nạp qua content script (extension) hoặc @require (userscript); main script đọc window.GX_STYLES.
 
 window.GX_STYLES = String.raw`
 /* ============================================================
@@ -201,7 +201,7 @@ window.GX_STYLES = String.raw`
 .sp-tree-node::after {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px - 3px);
+    left: calc(var(--sp-depth) * 18px - 5px);
     width: 0;
     border-left: 1px solid #dbe3ec;
     pointer-events: none;
@@ -216,7 +216,7 @@ window.GX_STYLES = String.raw`
 .sp-tree-row::before {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px - 3px);
+    left: calc(var(--sp-depth) * 18px - 4px);
     top: 15px;
     width: 9px;
     height: 1px;
@@ -229,8 +229,8 @@ window.GX_STYLES = String.raw`
 .sp-tree-node:has(> .sp-tree-node-loading) > .sp-tree-row::after {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px + 15px);
-    top: 15px;
+    left: calc(var(--sp-depth) * 18px + 12.5px);
+    top: 18px;
     bottom: 0;
     width: 0;
     border-left: 1px solid #dbe3ec;
@@ -246,15 +246,15 @@ window.GX_STYLES = String.raw`
 /* 5. Dòng "Đang tải..." của folder đang mở: khúc cua nối vào thân dọc của cha */
 .sp-tree-node-loading {
     position: relative;
-    padding-left: calc(var(--sp-depth) * 18px + 24px);
+    padding-left: calc(var(--sp-depth) * 18px + 25px);
 }
 .sp-tree-node-loading::before {
     content: "";
     position: absolute;
-    left: calc(var(--sp-depth) * 18px + 15px);
+    left: calc(var(--sp-depth) * 18px + 12.5px);
     top: 0;
     bottom: 50%;
-    width: 9px;
+    width: 12.5px;
     border-left: 1px solid #dbe3ec;
     border-bottom: 1px solid #dbe3ec;
     border-bottom-left-radius: 3px;
@@ -270,5 +270,4 @@ window.GX_STYLES = String.raw`
     .sp-tree-node::after { display: block; }
     .sp-tree-node:last-child::after { display: none; }
 }
-
 `;

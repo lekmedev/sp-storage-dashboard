@@ -4,7 +4,7 @@ Báo cáo dung lượng SharePoint theo phòng ban, kèm Thùng rác, xuất Exc
 
 ## Cài (1 lần, ~2 phút)
 
-1. Giải nén `dist/sp-storage-dashboard-8.5.3.zip`.
+1. Giải nén `dist/sp-storage-dashboard-8.5.4.zip`.
 2. `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục vừa giải nén.
 3. Mở `https://developer.microsoft.com/en-us/graph/graph-explorer`, đăng nhập tài khoản Microsoft có quyền đọc site.
 
@@ -26,10 +26,10 @@ Muốn bảng nhanh để dán chat/Excel: **📋 Copy Dữ Liệu**.
 | Cần gì | Ở đâu |
 |---|---|
 | Đổi site SharePoint | Console: `localStorage.setItem('sp_site_url','https://accor.sharepoint.com/sites/TEN_SITE')` → F5 |
-| Bỏ drive không cần quét | `extension/src/main.js` → `const EXCLUDE_DRIVES = ["Site Assets", "DPT-*"]` |
+| Bỏ drive không cần quét | `extension/src/main.js` → `EXCLUDE_DRIVES` (đang loại 6 drive: `DPT-HOD`, `DPT-CC`, `DPT-CR`, `DPT-AC`, `DPT-Reception`, `DPT-EL`) |
 | Đổi số drive mỗi batch | `BATCH_SIZE = 20` (Graph tối đa 20) |
 
-Sau khi sửa: bump version trong `manifest.json`, đóng gói lại zip (xem README mục 12), xoá extension cũ và Load unpacked lại.
+Sau khi sửa: bump `version` trong `manifest.json` → `python3 tools/build-userscript.py` → đóng gói zip (README mục 12) → xoá extension cũ, Load unpacked lại.
 
 ## Lỗi thường gặp
 

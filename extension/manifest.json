@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SP Storage Dashboard for Graph Explorer",
   "short_name": "SP Storage Dashboard",
-  "version": "8.5.3",
+  "version": "8.5.4",
   "description": "Quét dung lượng SharePoint theo phòng ban (kèm Thùng rác), so sánh với mốc trước và xuất báo cáo Excel giữ nguyên chart.",
   "minimum_chrome_version": "111",
   "icons": {

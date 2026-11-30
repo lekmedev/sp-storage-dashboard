@@ -2,7 +2,7 @@
 
 Báo cáo dung lượng SharePoint theo phòng ban — quét mọi document library của một site (kèm Thùng rác), so sánh với kỳ trước và xuất Excel **giữ nguyên chart**.
 
-Phiên bản: **8.5.3** · Ngôn ngữ UI: Tiếng Việt
+Phiên bản: **8.5.4** · Ngôn ngữ UI: Tiếng Việt
 
 ---
 
@@ -42,7 +42,7 @@ Tool **chỉ đọc**. Không sửa, không xoá, không di chuyển dữ liệu
 
 ### 2A. Extension Chrome (khuyến nghị — không phụ thuộc mạng ngoài)
 
-1. Tải `dist/sp-storage-dashboard-8.5.3.zip` và giải nén.
+1. Tải `dist/sp-storage-dashboard-8.5.4.zip` và giải nén.
 2. Mở `chrome://extensions` → bật **Developer mode**.
 3. **Load unpacked** → chọn thư mục vừa giải nén (thư mục có `manifest.json`).
 4. Mở `https://developer.microsoft.com/en-us/graph/graph-explorer` và đăng nhập.
@@ -165,13 +165,16 @@ Sửa trong `extension/src/main.js` (userscript: cùng vị trí, dòng ~40):
 
 ```js
 const EXCLUDE_DRIVES = [
-    "Site Assets",
-    "Style Library",
-    "Form Templates",
-    "_catalogs",
-    "Preservation Hold Library"
+    "DPT-HOD",
+    "DPT-CC",
+    "DPT-CR",
+    "DPT-AC",
+    "DPT-Reception",
+    "DPT-EL",
 ];
 ```
+
+Danh sách trên là cấu hình đang dùng (6 drive của site hiện tại): 25 drive nguồn − 6 = **19 drive** → quét 1 batch. Thêm library hệ thống nếu site khác có (`"Site Assets"`, `"Style Library"`, `"Form Templates"`, `"_catalogs"`).
 
 - Khớp **tên drive**, không phân biệt hoa/thường, tự bỏ khoảng trắng đầu/cuối.
 - Hỗ trợ wildcard ở cuối: `"DPT-*"` bỏ mọi drive bắt đầu bằng `DPT-`.
@@ -249,6 +252,7 @@ Bản đồ chi tiết (index 90 symbol + dòng neo + luồng chạy): **`docs/R
 | Recycle Bin = 0 GB | Thùng rác trống, hoặc tenant chặn endpoint `beta/recycleBin` | Xem Console; báo cáo phần drive vẫn dùng được |
 | Userscript không nhận CSS mới | Tampermonkey cache `@require` | Thêm `?v=N` vào URL `@require` rồi `Ctrl+S`, hoặc dán lại script |
 | Extension không nhận bản mới | Load unpacked không tự cập nhật | Xoá extension cũ → Load unpacked lại thư mục mới |
+| Link `/raw/...` trả về bản cũ | Cloudflare edge cache | Mở kèm `?v=<version>` để bỏ qua cache |
 
 ---
 
@@ -289,15 +293,27 @@ zip -X ../dist/sp-storage-dashboard-<version>.zip \
 
 Chỉ 10 file — không kèm file test/demo.
 
+### Nguồn duy nhất & sinh userscript
+
+`extension/src/` là **nguồn duy nhất**. Userscript standalone được sinh ra từ đó:
+
+```bash
+python3 tools/build-userscript.py   # -> userscript/gx-toolkit-standalone.user.js
+```
+
+Script đọc version từ `extension/manifest.json` và nhúng jszip + gx-style + gx-template + gx-html + main. **Đừng sửa tay file userscript** — sửa `extension/src` rồi chạy lại.
+
 ### Checklist khi ra bản mới
 
-1. Sửa `src/main.js`; nếu CSS đổi thì sửa `src/gx-style.js` (userscript: bump `?v=N` ở `@require`).
-2. Bump `@version` (userscript) **và** `version` trong `manifest.json` (phải khớp).
-3. `node --check src/main.js`.
-4. Test: mở `extension/test-logic.html` qua http server → 9 assertion PASS (mount, token, quét, tree, xuất Excel).
+1. Sửa `extension/src/main.js`; nếu CSS đổi thì sửa `extension/src/gx-style.js`.
+2. Bump `version` trong `manifest.json` (nguồn duy nhất cho cả extension và userscript).
+3. `node --check extension/src/main.js` và `python3 tools/build-userscript.py`.
+4. Test: mở `extension/test-logic.html` qua http server → 10 assertion PASS (mount, token, quét, tree + đường nối, xuất Excel).
 5. Đóng gói zip, đổi tên theo version.
 6. Chrome Web Store: upload zip ở [dev console](https://chrome.google.com/webstore/devconsole); nội dung listing lấy từ `docs/STORE-LISTING.md`.
 7. Regenerate repo map: `python3 tools/gen-repomap.py .` (cần `main.user.js`, `gx-style.js`, `gx-html.js` cùng thư mục) → cập nhật `docs/REPOMAP.md`.
+
+> **Cloudflare cache:** `p.8biz.net/raw/*` bị cache ở edge (thấy `cf-cache-status: HIT`). Sau khi POST nội dung mới, link cũ có thể vẫn trả bản cũ vài chục phút. Khi cần bản mới ngay, dùng link kèm query: `https://p.8biz.net/raw/gx-toolkit.user.js?v=<version>`.
 
 ### Phát hành Chrome Web Store
 
@@ -313,6 +329,7 @@ Cần tài khoản developer (phí một lần 5 USD) và đăng nhập bằng t
 | 8.5.1 | Bản gốc nhận bàn giao: JSON batching, retry 429/401, luôn quét Thùng rác, xuất Excel vá template |
 | 8.5.2 | Thêm **đường nối cha–con** trong Tree view (thuần CSS, có fallback cho trình duyệt không hỗ trợ `:has()`); thêm `?v=` cache-bust cho `@require` |
 | 8.5.3 | Thêm **`EXCLUDE_DRIVES`** (lọc drive trước khi chia batch, hỗ trợ wildcard); giữ số liệu mốc cũ cho drive bị loại; đóng gói **Chrome extension MV3** + **userscript standalone 1 file** |
+| 8.5.4 | Tinh chỉnh offset đường nối thư mục (dịch trái 2px, khớp mắt nhìn trên UI thật); **sửa khúc cua dòng "Đang tải…"** bị hở 3.5px; điền `EXCLUDE_DRIVES` thật (6 drive); thêm `tools/build-userscript.py` để sinh userscript từ `extension/src` |
 
 ---
 
