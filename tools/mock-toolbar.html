@@ -3,9 +3,11 @@
 <style>
   body { margin:0; padding:28px; background:#faf9f8; font-family:"Segoe UI",Inter,sans-serif; }
   .ge-bar { display:flex; align-items:center; gap:8px; }
-  .ge-btn { height:32px; padding:0 12px; border-radius:4px; border:1px solid #8a8886;
-            background:#fff; color:#201f1e; font-size:14px; font-weight:600;
-            display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  /* Mô phỏng đúng nút "Access token" thật: fui-Tab (display:grid, min-width:96px, padding:6px) */
+  .ge-btn { display:grid; height:32px; min-width:96px; padding:6px; box-sizing:border-box;
+            border:0 none; border-radius:4px; background:transparent; color:#201f1e;
+            font-family:inherit; font-size:13.33px; font-weight:400; line-height:20px;
+            place-items:center; cursor:pointer; }
   .ge-btn:hover { background:#f3f2f1; }
   h1 { font-size:14px; color:#605e5c; font-weight:600; margin:0 0 14px; }
 </style></head>

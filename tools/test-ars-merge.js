@@ -60,6 +60,10 @@ async function testUi() {
   check("main button mounted", !!mainBtn);
   check("chevron toggle mounted", !!toggle);
   check("toggle renders a chevron svg", !!toggle && /<svg/.test(toggle.innerHTML));
+  check("toggle does NOT clone Graph Explorer button classes",
+    !!toggle && toggle.className === "gx-btn-dropdown-toggle", toggle && toggle.className);
+  check("main half does NOT clone Graph Explorer button classes",
+    !!mainBtn && mainBtn.className === "gx-btn-main", mainBtn && mainBtn.className);
   check("aria-haspopup=menu", !!toggle && toggle.getAttribute("aria-haspopup") === "menu");
   check("menu has exactly 1 item", !!menu && menu.querySelectorAll(".gx-dropdown-item").length === 1);
   const title = menu && menu.querySelector(".gx-dd-title");

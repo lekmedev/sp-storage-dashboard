@@ -764,8 +764,9 @@
 
             const mainBtn = document.createElement("button");
             mainBtn.type = "button";
-            mainBtn.className = anchorBtn.className;
-            mainBtn.classList.add("gx-btn-main");
+            // KHÔNG clone class của Graph Explorer (fui-Tab: display:grid, min-width:96px,
+            // padding:6px) — 2 nửa sẽ lệch nhau. Style tự chứa trong .styles của feature.
+            mainBtn.className = "gx-btn-main";
             mainBtn.style.margin = "0";
             mainBtn.title = this.feature.buttonLabel;
             mainBtn.innerHTML = '<span class="gx-toolbar-btn" style="margin:0;">' +
@@ -779,8 +780,7 @@
             if (items.length) {
                 const toggle = document.createElement("button");
                 toggle.type = "button";
-                toggle.className = anchorBtn.className;
-                toggle.classList.add("gx-btn-dropdown-toggle");
+                toggle.className = "gx-btn-dropdown-toggle";
                 toggle.style.margin = "0";
                 toggle.setAttribute("aria-haspopup", "menu");
                 toggle.setAttribute("aria-expanded", "false");
@@ -1096,7 +1096,13 @@
             // CSS .sp-* đã tách sang gist gx-style.js (gộp trong window.GX_STYLES).
             // Chỉ bổ sung chỉnh sửa cho UI mới: nút tách + nút xuất báo cáo.
             return [
-                ".gx-split-btn-container .gx-btn-dropdown-toggle { border-left: none !important; }",
+                // Split button tự chứa: 2 nửa cùng chiều cao, cùng viền, cùng bo góc ngoài.
+                ".gx-split-btn-container { display: inline-flex; align-items: stretch; vertical-align: middle; margin-left: 8px; }",
+                ".gx-split-btn-container > button { box-sizing: border-box; height: 32px; margin: 0 !important; padding: 0 12px !important; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: #fff !important; background: var(--control-accent-color, #0f6cbd) !important; border: 1px solid var(--control-accent-color, #0f6cbd) !important; cursor: pointer; }",
+                ".gx-split-btn-container > button:hover { background: var(--control-accent-color-hover, #106ebe) !important; border-color: var(--control-accent-color-hover, #106ebe) !important; }",
+                ".gx-btn-main { border-radius: 4px 0 0 4px !important; border-right: 0 !important; min-width: 0 !important; }",
+                ".gx-split-btn-container > .gx-btn-dropdown-toggle { width: 30px; min-width: 30px !important; padding: 0 !important; border-left: 0 !important; border-radius: 0 4px 4px 0 !important; }",
+                ".gx-btn-dropdown-toggle svg { display: block; }",
                 ".gx-split-btn-container .gx-dropdown-menu { left: 0; right: auto; }",
                 ".gx-dropdown-item .gx-dd-desc { color: #5b6472; }",
                 ".gx-btn-dropdown-toggle svg { transition: transform .15s ease; }",

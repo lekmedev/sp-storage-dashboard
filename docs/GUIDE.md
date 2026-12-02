@@ -343,6 +343,7 @@ Cần tài khoản developer (phí một lần 5 USD) và đăng nhập bằng t
 | 8.5.1 | Bản gốc nhận bàn giao: JSON batching, retry 429/401, luôn quét Thùng rác, xuất Excel vá template |
 | 8.5.2 | Thêm **đường nối cha–con** trong Tree view (thuần CSS, có fallback cho trình duyệt không hỗ trợ `:has()`); thêm `?v=` cache-bust cho `@require` |
 | 8.5.3 | Thêm **`EXCLUDE_DRIVES`** (lọc drive trước khi chia batch, hỗ trợ wildcard); giữ số liệu mốc cũ cho drive bị loại; đóng gói **Chrome extension MV3** + **userscript standalone 1 file** |
+| 8.6.2 | Nút tách tự chứa style (không clone class `fui-Tab` của Graph Explorer: `display:grid`, `min-width:96px`, `padding:6px` làm 2 nửa lệch nhau) — 2 nửa cùng 32px, cùng viền accent, ▼ rộng 30px, khớp tuyệt đối |
 | 8.6.1 | Viewer ARS: tab **Active User** (thay "All User ARS", cả tiêu đề Excel); bỏ header "Bộ lọc" + nút "Xoá bộ lọc", bỏ nhóm "Ghi chú", bỏ footer; empty-state trỏ đúng menu ▼ |
 | 8.6.0 | Gộp userscript **ARS & Deprovision Exporter v5.1** thành module `gx-ars.js`; nút quét SharePoint thành **split button** có mũi tên ▼, menu thêm mục **👥 Xuất ARS**; `tools/port-ars-module.py` sinh lại module từ bản gốc |
 | 8.5.4 | Tinh chỉnh offset đường nối thư mục (dịch trái 2px, khớp mắt nhìn trên UI thật); **sửa khúc cua dòng "Đang tải…"** bị hở 3.5px; điền `EXCLUDE_DRIVES` thật (6 drive); thêm `tools/build-userscript.py` để sinh userscript từ `extension/src` |
