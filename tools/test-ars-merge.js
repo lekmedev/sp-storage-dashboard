@@ -143,7 +143,11 @@ async function testArsPipeline() {
 
   const html = chunks.join("\n");
   check("viewer written once", chunks.length === 1, "writes=" + chunks.length);
-  check("viewer has ARS tab", html.includes("All User ARS"));
+  check("viewer has 'Active User' tab", html.includes("Active User"));
+  check("old 'All User ARS' label gone", !html.includes("All User ARS"));
+  check("'Xoá bộ lọc' button removed", !html.includes('id=\"filters-reset\"'));
+  check("'Ghi chú' sidebar block removed", !html.includes("Ghi chú"));
+  check("vitepress footer removed", !html.includes("Giao diện lấy cảm hứng"));
   check("viewer has Deprovision tab", html.includes("Deprovision User"));
   check("payload carries ARS row", html.includes("Nguyen A"));
   check("payload carries Deprovision row", html.includes("Tran B"));

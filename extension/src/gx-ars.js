@@ -1,6 +1,6 @@
 // gx-ars.js — ARS & Deprovision Exporter (port nguyên văn từ userscript v5.1 của Marshal)
-// Nguồn: https://p.8biz.net/raw/exportuser
-// Sinh tự động bằng tools/port-ars-module.py — đừng sửa tay, sửa ở bản gốc rồi chạy lại.
+// Nguồn: userscript/ars-export-v5.1.user.js
+// Sinh tự động bằng tools/port-ars-module.py — đừng sửa tay, sửa bản gốc (hoặc UI_PATCHES) rồi chạy lại.
 // Định nghĩa: window.GX_ARS = { run(setText, win), writeLoadingPage(win), emptyDataset(), escapeHtml() }
 // Nạp TRƯỚC main.js. main.js mở tab viewer rồi gọi GX_ARS.run() từ item "Xuất ARS"
 // trong dropdown của nút quét SharePoint. Bản gốc tự tạo nút nổi ở góc phải — bỏ, UI do toolkit lo.
@@ -311,15 +311,7 @@
             "        <div class=\"VPSidebar-items\" id=\"tabs\" role=\"tablist\" aria-label=\"Datasets\"></div>",
             "      </div>",
             "      <div class=\"VPSidebar-group\">",
-            "        <div class=\"VPSidebar-group-head\">",
-            "          <p class=\"VPSidebar-group-title\">Bộ lọc</p>",
-            "          <button type=\"button\" id=\"filters-reset\" class=\"VPSidebar-reset\" hidden>Xoá bộ lọc</button>",
-            "        </div>",
             "        <div class=\"VPFilters\" id=\"filters\"></div>",
-            "      </div>",
-            "      <div class=\"VPSidebar-group VPSidebar-group--note\">",
-            "        <p class=\"VPSidebar-group-title\">Ghi chú</p>",
-            "        <p class=\"VPSidebar-note\">Bấm tiêu đề cột để sắp xếp. Tìm kiếm áp dụng trên toàn bộ cột của bộ dữ liệu đang chọn. Nhấn <strong>Ctrl K</strong> để focus ô tìm kiếm.</p>",
             "      </div>",
             "    </nav>",
             "  </aside>",
@@ -327,7 +319,7 @@
             "    <div class=\"VPPage\">",
             "      <section id=\"overview\">",
             "        <h1 class=\"VPPage-title\">Danh sách tài khoản</h1>",
-            "        <p class=\"VPPage-lead\">Dữ liệu All User ARS &amp; Deprovision User lấy trực tiếp từ Microsoft Graph Explorer, kèm tìm kiếm, bộ lọc, sắp xếp và xuất Excel 3 sheet.</p>",
+            "        <p class=\"VPPage-lead\">Dữ liệu Active User &amp; Deprovision User lấy trực tiếp từ Microsoft Graph Explorer, kèm tìm kiếm, bộ lọc, sắp xếp và xuất Excel 3 sheet.</p>",
             "        <div class=\"VPStats\" id=\"stats\">",
             "          <div class=\"VPStat\"><span class=\"VPStat-label\">Tổng tài khoản</span><span class=\"VPStat-value\" id=\"stat-total\">0</span></div>",
             "          <div class=\"VPStat\"><span class=\"VPStat-label\">Đang hiển thị</span><span class=\"VPStat-value\" id=\"stat-matching\">0</span></div>",
@@ -347,7 +339,7 @@
             "        <section id=\"empty-state\" class=\"VPEmpty\" hidden>",
             "          <div class=\"VPCustomBlock VPCustomBlock--warning\">",
             "            <p class=\"VPCustomBlock-title\">Chưa có dữ liệu nhân viên</p>",
-            "            <p class=\"VPCustomBlock-body\">Mở popup của userscript trên trang Graph Explorer và bấm nút Xuất.</p>",
+            "            <p class=\"VPCustomBlock-body\">Bấm mũi tên ▼ cạnh nút quét SharePoint rồi chọn Xuất ARS.</p>",
             "          </div>",
             "        </section>",
             "        <section id=\"table-section\" class=\"VPTableCard\" hidden>",
@@ -356,10 +348,6 @@
             "          </div>",
             "        </section>",
             "      </section>",
-            "      <footer class=\"VPFooter\">",
-            "        <p class=\"VPFooter-line\">ARS &amp; Deprovision Exporter · Microsoft Graph · dữ liệu chỉ tồn tại trong tab này</p>",
-            "        <p class=\"VPFooter-line VPFooter-muted\">Giao diện lấy cảm hứng từ vitepress.dev.</p>",
-            "      </footer>",
             "    </div>",
             "  </main>",
             "</div>",
@@ -385,7 +373,7 @@
         let arsDs = null, deproDs = null;
 
         try {
-            setText("⏳ Đang tải All User ARS…");
+            setText("⏳ Đang tải Active User…");
             const ars = await extractUsers("ars", n => setText(`⏳ ARS: ${n} users…`));
             arsDs = buildDataset(ars, "ars");
         } catch (e) {
@@ -786,7 +774,7 @@
         "  function renderTabs() {",
         "    els.tabs.textContent = \"\";",
         "    var defs = [",
-        "      { key: \"ars\", label: \"All User ARS\" },",
+        "      { key: \"ars\", label: \"Active User\" },",
         "      { key: \"deprovision\", label: \"Deprovision User\" }",
         "    ];",
         "    defs.forEach(function (t) {",
@@ -1065,7 +1053,7 @@
         "    var aoa = [];",
         "    aoa.push([\"=== SUMMARY ===\"]);",
         "    aoa.push([]);",
-        "    aoa.push([\"\", \"All User ARS\", \"Deprovision User\"]);",
+        "    aoa.push([\"\", \"Active User\", \"Deprovision User\"]);",
         "    var rows = [",
         "      [\"Tổng số tài khoản\", \"total\"],",
         "      [\"Có Email\", \"hasMail\"],",
@@ -1084,7 +1072,7 @@
         "      aoa.push([]);",
         "      aoa.push([\"=== LỖI ===\"]);",
         "      errs.forEach(function (e) {",
-        "        aoa.push([e.type === \"ars\" ? \"All User ARS\" : \"Deprovision User\", e.message]);",
+        "        aoa.push([e.type === \"ars\" ? \"Active User\" : \"Deprovision User\", e.message]);",
         "      });",
         "    }",
         "    return aoa;",
@@ -1193,7 +1181,7 @@
         "      hasXLSX = !!window.XLSX && !window.__XLSX_FAILED;",
         "    }",
         "    var datasets = [",
-        "      { name: \"All User ARS\", data: tabStates.ars },",
+        "      { name: \"Active User\", data: tabStates.ars },",
         "      { name: \"Deprovision User\", data: tabStates.deprovision }",
         "    ];",
         "    if (hasXLSX) {",
