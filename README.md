@@ -2,7 +2,7 @@
 
 Báo cáo dung lượng SharePoint theo phòng ban — quét mọi document library của một site (kèm Thùng rác), so sánh với kỳ trước và xuất Excel **giữ nguyên chart**. Kèm xuất **All User ARS + Deprovision** sang tab viewer (search / filter / sort / Excel 3 sheet). Chỉ đọc, không sửa dữ liệu.
 
-`v8.6.2` · Chrome extension (MV3) + userscript Tampermonkey
+`v8.6.3` · Chrome extension (MV3) + userscript Tampermonkey
 
 > 📖 **Cần bản chi tiết?** → **[docs/GUIDE.md](docs/GUIDE.md)** — kiến trúc code, toàn bộ cấu hình, xử lý sự cố, quy trình build & phát hành Chrome Web Store.
 
@@ -12,13 +12,13 @@ Báo cáo dung lượng SharePoint theo phòng ban — quét mọi document libr
 
 **Cách 1 — Extension (khuyến nghị):**
 
-1. Giải nén `dist/sp-storage-dashboard-8.6.2.zip`.
+1. Giải nén `dist/sp-storage-dashboard-8.6.3.zip`.
 2. Mở `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục vừa giải nén.
 3. Mở `https://developer.microsoft.com/en-us/graph/graph-explorer` và đăng nhập tài khoản Microsoft có quyền đọc site.
 
 **Cách 2 — Tampermonkey (1 file, không cần `@require`):**
 
-Mở https://p.8biz.net/raw/gx-toolkit.user.js?v=8.6.2 → Tampermonkey hiện trang cài → **Install**.
+Mở https://p.8biz.net/raw/gx-toolkit.user.js?v=8.6.3 → Tampermonkey hiện trang cài → **Install**.
 (Không hiện: copy toàn bộ nội dung → Tampermonkey → *Create a new script* → dán đè → `Ctrl+S`.)
 
 ---
@@ -33,7 +33,9 @@ Mở https://p.8biz.net/raw/gx-toolkit.user.js?v=8.6.2 → Tampermonkey hiện t
 Nhận file `SharePoint_Storage_Dashboard_YYYYMMDD.xlsx`: cột **C** = mốc cũ, **D** = mốc mới, **E** = ▲/▼ chênh lệch.
 Muốn bảng nhanh để dán chat/Excel: **📋 Copy Dữ Liệu**.
 
-**Xuất ARS:** bấm mũi tên **▼** ngay phải nút *Tính Dung Lượng SP* → **👥 Xuất ARS** → tool tải *All User ARS* + *Deprovision User* rồi mở tab viewer (tìm kiếm, lọc, sắp xếp, xuất Excel 3 sheet). Không cần quét SharePoint trước.
+**Xuất ARS:** bấm mũi tên **▼** ngay phải nút *Tính Dung Lượng SP* → **👥 Xuất ARS** → tool tải *Active User* + *Deprovision User* rồi mở tab viewer (tìm kiếm, lọc, sắp xếp, xuất Excel 3 sheet). Không cần quét SharePoint trước.
+
+Trong viewer: thanh bên mặc định nằm **ngang trên** để bảng rộng tối đa; nút layout (hoặc `Ctrl+B`) đổi về kiểu dọc. Nút **Cột** ẩn/hiện từng cột (nhớ theo từng dataset); Excel luôn xuất đủ cột.
 
 ---
 

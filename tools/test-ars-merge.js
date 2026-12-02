@@ -158,6 +158,75 @@ async function testArsPipeline() {
   check("user without imAddresses dropped", !html.includes("Le C"));
   check("viewer CSS inlined", html.includes("--vp-c-brand-1"));
   check("no stray end-tag escape in viewer html", !html.includes("<\\/script>"));
+  // B: layout ngang + nút đổi layout
+  check("layout toggle button present", html.includes('id="btn-layout"'));
+  check("sidebar has horizontal default CSS", html.includes(".VPLayout{flex-direction:column"));
+  check("vertical layout overrides present", html.includes("html.layout-side .VPLayout"));
+  // C: popover cột
+  check("column button + menu present", html.includes('id="btn-columns"') && html.includes('id="cols-menu"'));
+  check("column-hide CSS present", html.includes(".is-col-hidden{display:none!important}"));
+  check("Excel export untouched by column hiding", html.includes("tabState.headers.slice()") && !/buildDataAoa[\s\S]{0,400}hiddenCols/.test(html));
+  dom.window.close();
+  return html;
+}
+
+async function testViewer(html) {
+  console.log("D. Viewer: layout ngang/dọc + ẩn/hiện cột");
+  const vc = new VirtualConsole();
+  vc.on("jsdomError", (e) => console.log("    [jsdom]", e.message));
+  const dom = new JSDOM(html, {
+    url: "https://p.8biz.net/viewer",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+  });
+  const win = dom.window;
+  const d = win.document;
+  await tick(250);
+
+  check("table rendered", d.querySelectorAll("#tbody tr").length > 0);
+  check("default layout = horizontal", !d.documentElement.classList.contains("layout-side"));
+
+  const layoutBtn = d.getElementById("btn-layout");
+  check("layout toggle present", !!layoutBtn);
+  layoutBtn.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  check("toggle switches to vertical", d.documentElement.classList.contains("layout-side"));
+  check("layout persisted", win.localStorage.getItem("ars-viewer-layout") === "side");
+  layoutBtn.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  check("toggle switches back to horizontal", !d.documentElement.classList.contains("layout-side"));
+
+  const colsBtn = d.getElementById("btn-columns");
+  const menu = d.getElementById("cols-menu");
+  colsBtn.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  check("columns menu opens", menu.classList.contains("show"));
+  const items = menu.querySelectorAll(".VPColsItem");
+  const headers = d.querySelectorAll("#thead th");
+  check("menu lists every header", items.length === headers.length, items.length + "/" + headers.length);
+
+  const idx = 3;
+  items[idx].querySelector("input").click();
+  check("hidden header marked", d.querySelectorAll("#thead th")[idx].classList.contains("is-col-hidden"));
+  check("matching cells marked", d.querySelector("#tbody tr").children[idx].classList.contains("is-col-hidden"));
+  check("hidden columns persisted",
+    JSON.parse(win.localStorage.getItem("ars-viewer-hidden-cols")).ars.length === 1);
+  check("button shows hidden count", /1 ẩn/.test(colsBtn.textContent), colsBtn.textContent);
+
+  // sort vẫn chạy sau khi ẩn cột
+  d.querySelectorAll("#thead th")[0].dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  check("sort still works with a hidden column", !!d.querySelector('#thead th[aria-sort]'));
+
+  // không cho ẩn hết cột
+  for (let i = 0; i < items.length; i++) {
+    if (i !== idx) items[i].querySelector("input").click();
+  }
+  const stored = JSON.parse(win.localStorage.getItem("ars-viewer-hidden-cols")).ars;
+  check("cannot hide the last visible column", stored.length === items.length - 1, "hidden=" + stored.length);
+
+  const clearBtn = [...menu.querySelectorAll(".VPColsAction")].find((b) => /Hiện tất cả/.test(b.textContent));
+  clearBtn.click();
+  check("'Hiện tất cả' clears every hidden column", !d.querySelector("#thead th.is-col-hidden"));
+  check("hidden count reset", JSON.parse(win.localStorage.getItem("ars-viewer-hidden-cols")).ars.length === 0);
+
   dom.window.close();
 }
 
@@ -181,7 +250,8 @@ async function testBundle() {
 
 (async () => {
   await testUi();
-  await testArsPipeline();
+  const viewerHtml = await testArsPipeline();
+  await testViewer(viewerHtml);
   await testBundle();
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
