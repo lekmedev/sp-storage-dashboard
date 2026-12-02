@@ -1,16 +1,17 @@
-# REPOMAP — GX Toolkit v8.5.4 (Graph Explorer · SharePoint Storage Dashboard)
+# REPOMAP — GX Toolkit v8.6.0 (Graph Explorer · SharePoint Storage Dashboard + ARS export)
 
 > Bản đồ để agent đọc thay vì đọc toàn bộ source. Đọc file này trước, chỉ mở đúng dòng cần khi sửa.
 > Sinh tự động bằng `gen-repomap.py`; sửa code xong chạy lại script.
 
-## 0. Tổng quan 4 file
+## 0. Tổng quan 5 file
 
 | File | Dòng | Byte | Vai trò |
 |---|---:|---:|---|
-| main.user.js | 1781 | 80152 | Toàn bộ logic: token → Graph → mốc → Excel → panel UI |
+| main.user.js | 1923 | ~86k | Toàn bộ logic: token → Graph → mốc → Excel → panel UI → split button + dropdown |
 | gx-style.js | 274 | 20254 | CSS toàn bộ panel (.gx-*, .sp-*) — chỉ đọc khi sửa giao diện |
 | gx-html.js | 63 | 2832 | Skeleton HTML của panel + text nút — chỉ đọc khi sửa UI |
 | gx-template.js | 4 | ~20k | base64 file .xlsx mẫu. KHÔNG đọc. Chỉ thay khi đổi layout báo cáo |
+| gx-ars.js | 1263 | 70k | Module ARS: token → Graph user → viewer tab (CSS/JS nhúng). Sinh bằng `tools/port-ars-module.py`, đừng sửa tay. Chỉ mở khi sửa viewer |
 
 ## 1. Luồng chạy
 
@@ -30,6 +31,14 @@ Bấm "Xuất báo cáo Excel" (exportReportWorkflow)
   ├─ SnapshotManager.fromReportRange → mốc CŨ (cột D)
   ├─ ExcelBuilder.buildBlob(mốc cũ, mốc mới)  → vá XML file mẫu → blob .xlsx
   └─ download + alert tổng chênh lệch
+
+Bấm ▼ cạnh nút quét → item "Xuất ARS" (exportArsWorkflow)
+  ├─ window.open("about:blank") + GX_ARS.writeLoadingPage(win)
+  ├─ GX_ARS.run(setText, win)  (gx-ars.js)
+  │    ├─ ensureToken → ưu tiên window.GX_HOST.ensureToken() của toolkit
+  │    ├─ 2 query /users: ARS (accountEnabled eq true) + Deprovision (eq false), lọc + sort
+  │    └─ buildDataset × 2 → buildViewerHtml(payload) → document.write
+  └─ trạng thái ARS/Deprovision hiện ở title nút ▼ và minibar
 
 Bấm 🌳 trên 1 drive (openTreeView)
   └─ getFolderChildren(driveId, root) → mapItemsToNodes → renderNodes
@@ -109,11 +118,11 @@ Bấm 🌳 trên 1 drive (openTreeView)
 | 729–884 | class | `PanelHost` | Khung UI: nút trên toolbar cạnh 'Access token', panel nổi kéo giãn được, minibar khi thu nhỏ, mount feature. |
 | 730–735 | method | `constructor(feature)` |  |
 | 737–748 | method | `mount(anchorBtn)` | Tạo nút + panel + minibar + bind sự kiện chung |
-| 750–766 | method | `_createToolbarButton(anchorBtn)` | Chèn nút feature ngay sau nút 'Access token' |
+| 761–812 | method | `_createToolbarButton(anchorBtn)` | Split button: nửa trái = hành động chính, nửa phải = `▼` mở `.gx-dropdown-menu` dựng từ `feature.dropdownItems` |
 | 768–785 | method | `_createPanel()` | Panel .gx-panel + header + body (renderBody của feature) |
 | 787–798 | method | `_injectResizeHandles()` | 3 tay nắm: cạnh trái, cạnh trên, góc trên-trái |
 | 800–812 | method | `_createMinibar()` | Thanh nhỏ hiện trạng thái khi panel thu nhỏ |
-| 814–825 | method | `_bindCommonEvents()` | click nút → show(); click — → minimize(); click minibar → show() |
+| 866–903 | method | `_bindCommonEvents()` | click nút → show(); click — → minimize(); click minibar → show(); mở/đóng dropdown, chọn item, đóng khi click ngoài/Esc |
 | 827–868 | method | `_initResizeLogic()` | Kéo giãn panel bằng chuột (mousedown/mousemove/mouseup) |
 | 870–873 | method | `show()` |  |
 | 875–878 | method | `minimize()` |  |
@@ -132,6 +141,7 @@ Bấm 🌳 trên 1 drive (openTreeView)
 | 1028–1075 | method | `renderModernList(container)` | Vẽ danh sách drive (giảm dần GB) + dòng Recycle Bin + nút 🌳 |
 | 1077–1079 | method | `onShow(panelEl, minibarEl, host)` | Mỗi lần mở panel → chạy startAnalyzing() (quét lại) |
 | 1081–1172 | method | `bindEvents(panelEl, minibarEl, host)` | Gắn toàn bộ listener: copy, xuất Excel, mở tree, back, toggle folder, chip sort |
+| 1274–1319 | method | `exportArsWorkflow(host)` | Mở tab viewer, gọi `window.GX_ARS.run(setText, win)`, báo tiến độ qua minibar/title nút ▼, in lỗi vào tab viewer |
 | 1177–1247 | method | `exportReportWorkflow()` | Hỏi dán A4:E24 → parse mốc cũ → buildBlob(mốc cũ, mốc mới) → tải file + báo tổng chênh lệch |
 | 1250–1280 | method | `promptMultiline(title, hint, prefill, okLabel)` | Hộp textarea nhiều dòng (thay prompt() 1 dòng); Ctrl+Enter = OK, Esc = huỷ |
 | 1284–1300 | method | `renderSnapshotBar(panelEl)` | Chỗ hiển thị mốc cũ/mới — hiện đã comment phần text |
@@ -177,6 +187,8 @@ localStorage keys: sp_site_url | sp_tree_sort | sp_tree_hidden_cols
 | Tên file xuất | main.user.js | 1230 | …_YYYYMMDD.xlsx |
 | Tên/token định danh feature | main.user.js | 891 | id, title, buttonLabel, icon |
 | Text / nhãn UI | gx-html.js | 1 | skeleton panel, nút Copy, chip sort — đọc cả file (63 dòng) |
+| Item trong menu ▼ của nút quét | main.js | 981 | `this.dropdownItems` — `{icon, title, desc, action(host)}` |
+| Logic/viewer xuất ARS | gx-ars.js | 1 | sinh lại bằng `python3 tools/port-ars-module.py`, đừng sửa tay |
 | Màu sắc / layout panel | gx-style.js | 1 | toàn bộ CSS .gx-* và .sp-* — đọc cả file (182 dòng) |
 
 ## 6. Bất biến — đừng phá
@@ -188,6 +200,8 @@ localStorage keys: sp_site_url | sp_tree_sort | sp_tree_hidden_cols
 - Tổng luôn gồm Thùng rác; footer ghi rõ “đã gồm Thùng rác”.
 - Batch tối đa 20 request; retry 429/503 tối đa 3; 401 → yêu cầu bấm lại Access token.
 - Không đổi thứ tự cột C/D/E trong file mẫu: công thức E và chart trỏ cứng vào chúng.
+- `gx-ars.js` phải nạp TRƯỚC `main.js` (manifest `js[]` / thứ tự concat trong `build-userscript.py`) và phải export `window.GX_ARS.run`; thiếu → item "Xuất ARS" báo lỗi chứ không crash.
+- Menu ▼ chỉ dựng từ `feature.dropdownItems`; `PanelHost` không biết gì về ARS — thêm hành động mới = thêm item, không sửa host.
 
 ## 7. Cách đọc tiết kiệm token
 

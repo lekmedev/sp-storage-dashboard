@@ -71,7 +71,7 @@ File `userscript/gx-toolkit-standalone.user.js` (~220 KB) đã nhúng sẵn JSZi
 | Hạng mục | Yêu cầu |
 |---|---|
 | Trình duyệt | Chrome / Edge / Coccoc bản desktop (extension: Chrome 111+ vì dùng `world: MAIN`) |
-| Tài khoản | Microsoft 365 có quyền **đọc site** cần báo cáo (Site Admin hoặc quyền xem toàn bộ library) |
+| Tài khoản | Microsoft 365 có quyền **đọc site** cần báo cáo (Site Admin hoặc quyền xem toàn bộ library). Xuất ARS cần thêm quyền đọc user (`User.Read.All`) — Graph Explorer tự xin khi chạy query user lần đầu |
 | Site mặc định | `https://accor.sharepoint.com/sites/HB4V5_SPOF` — đổi được, xem mục 7 |
 | Quyền extension | Chỉ chạy trên `developer.microsoft.com/…/graph-explorer`. Không xin quyền mạng, tab, storage |
 
@@ -95,6 +95,8 @@ Nên dùng **tài khoản chuyên dụng có quyền đọc site** thay vì tài
    - **📋 Copy Dữ Liệu** → bảng TSV dán vào Excel/chat.
    - **📊 Xuất báo cáo Excel** → mục 6.
 6. Lưu file Excel vào thư mục báo cáo tháng. Lần sau, chính file này là "mốc cũ".
+
+**Nhánh ARS (không liên quan dung lượng):** bấm mũi tên **▼** cạnh nút *Tính Dung Lượng SP* → **👥 Xuất ARS**. Tool tải *All User ARS* + *Deprovision User* bằng cùng token đó, rồi mở tab **ARS & Deprovision viewer** (tìm kiếm, lọc theo cột, sắp xếp, xuất Excel 3 sheet: Summary + 2 tab dữ liệu). Không cần quét SharePoint trước; đóng tab viewer là xong.
 
 Thời gian thực tế: site ~20 drive thường 1–3 phút; đang bị throttle có thể 5–10 phút. Không đóng tab khi đang quét.
 
@@ -216,6 +218,7 @@ extension/
     ├── gx-style.js        toàn bộ CSS panel (window.GX_STYLES)
     ├── gx-template.js     base64 file Excel mẫu (window.GX_TEMPLATE_B64)
     ├── gx-html.js         skeleton HTML panel (window.GX_HTML)
+    ├── gx-ars.js          xuất All User ARS + Deprovision → tab viewer (window.GX_ARS)
     └── main.js            toàn bộ logic
 ```
 
@@ -230,8 +233,8 @@ extension/
 | `ExcelBuilder` | vá XML file mẫu: cột C/D/E, tên tab, chart, vùng chart |
 | `Utils` | format bytes/ngày, escape HTML, lọc item `_$…` |
 | `GraphAPI` | REST + retry 429/503 + `$batch` + paging |
-| `PanelHost` | nút toolbar, panel nổi kéo giãn, minibar |
-| `StorageAnalyzerFeature` | feature chính: quét, list/tree view, copy TSV, xuất Excel |
+| `PanelHost` | nút toolbar dạng **split button** (nút chính + mũi tên ▼ mở `dropdownItems`), panel nổi kéo giãn, minibar |
+| `StorageAnalyzerFeature` | feature chính: quét, list/tree view, copy TSV, xuất Excel, và `exportArsWorkflow()` gọi `window.GX_ARS.run()` |
 
 **Vì sao `world: "MAIN"`?** Content script chạy trong isolated world có `window.fetch` riêng — hook ở đó sẽ **không** thấy request của trang, nên không lấy được token. Chạy ở MAIN world mới hook đúng.
 
@@ -290,10 +293,10 @@ Bản đồ chi tiết (index 90 symbol + dòng neo + luồng chạy): **`docs/R
 cd extension
 zip -X ../dist/sp-storage-dashboard-<version>.zip \
   manifest.json icons/icon16.png icons/icon32.png icons/icon48.png icons/icon128.png \
-  src/jszip.min.js src/gx-style.js src/gx-template.js src/gx-html.js src/main.js
+  src/jszip.min.js src/gx-style.js src/gx-template.js src/gx-html.js src/gx-ars.js src/main.js
 ```
 
-Chỉ 10 file — không kèm file test/demo.
+Chỉ 11 file — không kèm file test/demo (`tools/mock-toolbar.html` để ngoài `extension/` đúng vì lý do này).
 
 ### Nguồn duy nhất & sinh userscript
 
@@ -303,7 +306,16 @@ Chỉ 10 file — không kèm file test/demo.
 python3 tools/build-userscript.py   # -> userscript/gx-toolkit-standalone.user.js
 ```
 
-Script đọc version từ `extension/manifest.json` và nhúng jszip + gx-style + gx-template + gx-html + main. **Đừng sửa tay file userscript** — sửa `extension/src` rồi chạy lại.
+Script đọc version từ `extension/manifest.json` và nhúng jszip + gx-style + gx-template + gx-html + gx-ars + main. **Đừng sửa tay file userscript** — sửa `extension/src` rồi chạy lại.
+
+Riêng `gx-ars.js` được sinh từ userscript ARS gốc của Marshal:
+
+```bash
+python3 tools/port-ars-module.py            # mặc định đọc https://p.8biz.net/raw/exportuser
+python3 tools/port-ars-module.py --src ./exportuser.user.js
+```
+
+Kiểm tra sau khi sửa UI/ARS: `cd tools && npm i jsdom && node test-ars-merge.js` (37 assertion: split button + dropdown, pipeline ARS với Graph giả, bundle standalone boot).
 
 ### Checklist khi ra bản mới
 
@@ -331,6 +343,7 @@ Cần tài khoản developer (phí một lần 5 USD) và đăng nhập bằng t
 | 8.5.1 | Bản gốc nhận bàn giao: JSON batching, retry 429/401, luôn quét Thùng rác, xuất Excel vá template |
 | 8.5.2 | Thêm **đường nối cha–con** trong Tree view (thuần CSS, có fallback cho trình duyệt không hỗ trợ `:has()`); thêm `?v=` cache-bust cho `@require` |
 | 8.5.3 | Thêm **`EXCLUDE_DRIVES`** (lọc drive trước khi chia batch, hỗ trợ wildcard); giữ số liệu mốc cũ cho drive bị loại; đóng gói **Chrome extension MV3** + **userscript standalone 1 file** |
+| 8.6.0 | Gộp userscript **ARS & Deprovision Exporter v5.1** thành module `gx-ars.js`; nút quét SharePoint thành **split button** có mũi tên ▼, menu thêm mục **👥 Xuất ARS**; `tools/port-ars-module.py` sinh lại module từ bản gốc |
 | 8.5.4 | Tinh chỉnh offset đường nối thư mục (dịch trái 2px, khớp mắt nhìn trên UI thật); **sửa khúc cua dòng "Đang tải…"** bị hở 3.5px; điền `EXCLUDE_DRIVES` thật (6 drive); thêm `tools/build-userscript.py` để sinh userscript từ `extension/src` |
 
 ---

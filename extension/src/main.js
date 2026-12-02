@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Test 851 -- Final Graph Explorer Toolkit (Modular - Fluent Storage with Advanced Link & Clean UI)  json batching
 // @namespace    http://tampermonkey.net/
-// @version      8.5.4
-// @description  Bộ công cụ mở rộng cho Microsoft Graph Explorer - JSON Batching, auto-retry 429/401, luôn quét kèm Thùng rác, so sánh mốc cũ (dán vùng A4:E24 từ file Excel cũ) và xuất báo cáo Excel giữ nguyên chart/style theo mẫu.
+// @version      8.6.0
+// @description  Bộ công cụ mở rộng cho Microsoft Graph Explorer - JSON Batching, auto-retry 429/401, luôn quét kèm Thùng rác, so sánh mốc cũ (dán vùng A4:E24 từ file Excel cũ), xuất báo cáo Excel giữ nguyên chart/style theo mẫu và xuất All User ARS + Deprovision qua menu sổ xuống.
 // @match        https://developer.microsoft.com/en-us/graph/graph-explorer*
 // @match        https://developer.microsoft.com/graph/graph-explorer*
 // @grant        none
@@ -86,6 +86,12 @@
             }
         };
     })();
+
+    // Token dùng chung: module phụ (gx-ars.js) lấy token qua đây thay vì tự bắt lần 2.
+    window.GX_HOST = {
+        ensureToken: () => TokenManager.ensureToken(),
+        hasToken: () => TokenManager.hasToken()
+    };
 
     // =====================================================================
     // 2. CONFIG STORE
@@ -726,6 +732,11 @@
     // =====================================================================
     // 6. PANEL HOST
     // =====================================================================
+    // Mũi tên sổ xuống của nửa phải nút (xoay 180° khi menu mở — xem .styles của feature)
+    const GX_CHEVRON_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ' +
+        'aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
     class PanelHost {
         constructor(feature) {
             this.feature = feature;
@@ -752,14 +763,51 @@
             container.className = "gx-split-btn-container";
 
             const mainBtn = document.createElement("button");
+            mainBtn.type = "button";
             mainBtn.className = anchorBtn.className;
-            mainBtn.classList.add("gx-btn-main", "gx-btn-solo");
+            mainBtn.classList.add("gx-btn-main");
             mainBtn.style.margin = "0";
+            mainBtn.title = this.feature.buttonLabel;
             mainBtn.innerHTML = '<span class="gx-toolbar-btn" style="margin:0;">' +
                 (this.feature.icon || "") +
                 "<span>" + this.feature.buttonLabel + "</span></span>";
 
             container.appendChild(mainBtn);
+
+            // Nửa phải của nút: mũi tên sổ xuống (▼) + menu các hành động phụ.
+            const items = Array.isArray(this.feature.dropdownItems) ? this.feature.dropdownItems : [];
+            if (items.length) {
+                const toggle = document.createElement("button");
+                toggle.type = "button";
+                toggle.className = anchorBtn.className;
+                toggle.classList.add("gx-btn-dropdown-toggle");
+                toggle.style.margin = "0";
+                toggle.setAttribute("aria-haspopup", "menu");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.setAttribute("aria-label", "Tuỳ chọn khác");
+                toggle.title = "Tuỳ chọn khác";
+                toggle.innerHTML = GX_CHEVRON_SVG;
+
+                const menu = document.createElement("div");
+                menu.className = "gx-dropdown-menu";
+                menu.setAttribute("role", "menu");
+                menu.innerHTML = items.map((it, idx) => {
+                    const badge = it.icon ? `<span class="gx-dd-badge">${it.icon}</span>` : "";
+                    const desc = it.desc ? `<span class="gx-dd-desc">${it.desc}</span>` : "";
+                    return `<button type="button" class="gx-dropdown-item" role="menuitem" data-idx="${idx}">` +
+                        badge +
+                        '<span class="gx-dd-text">' +
+                        `<span class="gx-dd-title">${it.title}</span>` +
+                        desc +
+                        "</span></button>";
+                }).join("");
+
+                container.appendChild(toggle);
+                container.appendChild(menu);
+                this.dropdownToggle = toggle;
+                this.dropdownMenu = menu;
+            }
+
             anchorBtn.insertAdjacentElement("afterend", container);
             this.toolbarContainer = container;
             this.mainBtn = mainBtn;
@@ -822,6 +870,41 @@
 
             this.panelEl.querySelector('[data-action="minimize"]').onclick = () => this.minimize();
             this.minibarEl.onclick = () => this.show();
+
+            // Menu sổ xuống của nút quét: mở/đóng, chọn item, đóng khi bấm ra ngoài / Esc.
+            if (this.dropdownToggle && this.dropdownMenu) {
+                const menu = this.dropdownMenu;
+                const toggle = this.dropdownToggle;
+                const setOpen = (open) => {
+                    menu.classList.toggle("show", open);
+                    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+                };
+                this.setDropdownOpen = setOpen;
+
+                toggle.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setOpen(!menu.classList.contains("show"));
+                });
+
+                menu.addEventListener("click", (e) => {
+                    const itemEl = e.target.closest(".gx-dropdown-item");
+                    if (!itemEl) return;
+                    const item = (this.feature.dropdownItems || [])[Number(itemEl.dataset.idx)];
+                    setOpen(false);
+                    if (item && typeof item.action === "function") {
+                        item.action.call(this.feature, this);
+                    }
+                });
+
+                document.addEventListener("click", (e) => {
+                    if (!this.toolbarContainer.contains(e.target)) setOpen(false);
+                });
+
+                document.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape") setOpen(false);
+                });
+            }
         }
 
         _initResizeLogic() {
@@ -893,6 +976,16 @@
             this.shortTitle = "Dung lượng SP";
             this.buttonLabel = "Tính Dung Lượng SP";
             this.icon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>`;
+
+            // Menu sổ xuống cạnh nút quét. Thêm hành động mới = thêm 1 item ở đây.
+            this.dropdownItems = [
+                {
+                    icon: "👥",
+                    title: "Xuất ARS",
+                    desc: "All User ARS + Deprovision → tab viewer, xuất Excel",
+                    action: (host) => this.exportArsWorkflow(host)
+                }
+            ];
 
             this.lastDriveSizes = [];
             this.lastTotalGb = 0;
@@ -1001,9 +1094,13 @@
 
         get styles() {
             // CSS .sp-* đã tách sang gist gx-style.js (gộp trong window.GX_STYLES).
-            // Chỉ bổ sung chỉnh sửa cho UI mới: nút đơn + nút xuất báo cáo.
+            // Chỉ bổ sung chỉnh sửa cho UI mới: nút tách + nút xuất báo cáo.
             return [
-                ".gx-btn-main.gx-btn-solo { border-radius: 4px !important; }",
+                ".gx-split-btn-container .gx-btn-dropdown-toggle { border-left: none !important; }",
+                ".gx-split-btn-container .gx-dropdown-menu { left: 0; right: auto; }",
+                ".gx-dropdown-item .gx-dd-desc { color: #5b6472; }",
+                ".gx-btn-dropdown-toggle svg { transition: transform .15s ease; }",
+                ".gx-btn-dropdown-toggle[aria-expanded=\"true\"] svg { transform: rotate(180deg); }",
                 ".sp-footer-actions .sp-copy-btn { border-radius: 8px !important; }",
                 ".sp-footer-actions .sp-export-btn { margin-left: 8px; background: #1e9e54 !important; }",
                 ".sp-footer-actions .sp-export-btn:hover { background: #178a48 !important; }"
@@ -1169,6 +1266,52 @@
                     this.renderTree(treeViewEl.querySelector(".sp-tree-wrapper-inner"), tree.rootNodes);
                 }
             });
+        }
+
+        // ===== XUẤT ARS (module gx-ars.js) =====
+        // Mở tab viewer rồi lấy All User ARS + Deprovision User qua Graph, đổ vào viewer
+        // (search / filter / sort / xuất Excel 3 sheet). Chỉ đọc, không đụng SharePoint.
+        async exportArsWorkflow(host) {
+            if (!window.GX_ARS || typeof window.GX_ARS.run !== "function") {
+                alert("Thiếu module ARS (gx-ars.js). Cài lại bản toolkit mới rồi thử lại.");
+                return;
+            }
+
+            let win;
+            try {
+                win = window.open("about:blank", "_blank");
+                if (!win) throw new Error("Trình duyệt chặn popup. Cho phép popup từ trang này.");
+            } catch (e) {
+                alert(e.message || String(e));
+                return;
+            }
+            window.GX_ARS.writeLoadingPage(win);
+
+            const toggle = host && host.dropdownToggle;
+            const setStatus = (text) => {
+                this.currentStatus = text;
+                if (host) host.updateMiniStatus(text);
+                if (toggle) toggle.title = text;
+            };
+
+            if (toggle) { toggle.disabled = true; toggle.style.opacity = "0.7"; }
+            try {
+                setStatus("⏳ Đang xuất ARS…");
+                const res = await window.GX_ARS.run(setStatus, win);
+                setStatus(`✓ ARS ${res.arsCount} · Deprovision ${res.deproCount}`);
+            } catch (err) {
+                console.error("[GX Toolkit] Xuất ARS lỗi:", err);
+                const msg = err && err.message ? err.message : String(err);
+                setStatus("✗ " + msg);
+                try {
+                    win.document.body.innerHTML =
+                        '<div style="margin:0;padding:40px;background:#1b1b1f;color:#f66f7e;' +
+                        'font-family:-apple-system,sans-serif;font-size:14px;min-height:100vh;box-sizing:border-box;' +
+                        'white-space:pre-wrap;">✗ Lỗi: ' + window.GX_ARS.escapeHtml(msg) + "</div>";
+                } catch (_) { /* tab viewer đã bị đóng */ }
+            } finally {
+                if (toggle) { toggle.disabled = false; toggle.style.opacity = "1"; }
+            }
         }
 
         // ===== XUẤT BÁO CÁO EXCEL =====
